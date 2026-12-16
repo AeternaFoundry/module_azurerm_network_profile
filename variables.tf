@@ -57,6 +57,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_profiles : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_profiles : (
         length(v.resource_group_name) <= 90
       )
     ])
@@ -105,11 +113,19 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.network_profiles : (
+        alltrue([for item in v.container_network_interface.ip_configuration : (can(regex("^(/[^/]+/[^/]+)+$", item.subnet_id)))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.network_profiles : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 6 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
